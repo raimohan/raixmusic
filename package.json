@@ -1,0 +1,29 @@
+{
+    "name": "raix-music-node",
+    "version": "2.0.0",
+    "description": "RaiX Music — Advanced Discord Music Bot (Node.js + Lavalink v4)",
+    "main": "index.js",
+    "type": "commonjs",
+    "scripts": {
+        "start": "node index.js",
+        "dev": "node --watch index.js",
+        "deploy": "node src/deploy-commands.js"
+    },
+    "dependencies": {
+        "discord.js": "^14.16.3",
+        "shoukaku": "^4.1.1",
+        "spotify-web-api-node": "^5.0.2",
+        "better-sqlite3": "^11.7.0",
+        "yt-dlp-exec": "^1.0.2",
+        "express": "^4.21.1",
+        "js-yaml": "^4.1.0",
+        "dotenv": "^16.4.7",
+        "chalk": "^4.1.2",
+        "undici": "^7.2.0"
+    },
+    "engines": {
+        "node": ">=20.0.0"
+    },
+    "author": "RaiX Development™",
+    "license": "ISC"
+}
