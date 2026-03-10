@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Admin Commands
+ * Mnyelle Music — Admin Commands
  * settings, prefix, djrole, requestchannel, blacklistsong, toggleexplicit,
  * maxqueue, defaultvolume, voteskipthreshold, toggleannounce, autodisconnect
  */
@@ -55,7 +55,7 @@ function buildSettingsEmbed(guild) {
             { name: 'Auto Disconnect', value: s.auto_disconnect ? '✅' : '❌', inline: true },
         )
         .setColor(Colors.DARK)
-        .setFooter({ text: 'Use individual commands to change settings | RaiX Music' });
+        .setFooter({ text: 'Use individual commands to change settings | Mnyelle Music' });
 }
 
 // ═══════════ PREFIX COMMAND ═══════════
@@ -134,7 +134,7 @@ const djroleCommand = {
                     { name: 'Remove DJ Role', value: '`>djrole remove`', inline: true },
                 )
                 .setColor(Colors.DARK)
-                .setFooter({ text: 'RaiX Music' });
+                .setFooter({ text: 'Mnyelle Music' });
             message.reply({ embeds: [embed] });
         }
     },
@@ -199,7 +199,7 @@ const requestchannelCommand = {
                     { name: 'Remove', value: '`>requestchannel remove`', inline: true },
                 )
                 .setColor(Colors.DARK)
-                .setFooter({ text: 'RaiX Music' });
+                .setFooter({ text: 'Mnyelle Music' });
             message.reply({ embeds: [embed] });
         }
     },
@@ -261,7 +261,7 @@ const blacklistsongCommand = {
                     { name: 'Remove', value: '`>blacklistsong remove <keyword>`', inline: true },
                 )
                 .setColor(Colors.DARK)
-                .setFooter({ text: 'Songs with blacklisted keywords will be blocked | RaiX Music' });
+                .setFooter({ text: 'Songs with blacklisted keywords will be blocked | Mnyelle Music' });
             message.reply({ embeds: [embed] });
         }
     },

@@ -1,9 +1,10 @@
 /**
- * RaiX Music — Helper Utilities
+ * Mnyelle Music — Helper Utilities
  */
 
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const { getServerSettings } = require('./database');
+const E = require('./emojis');
 
 // ═══════════ Embed Helpers ═══════════
 const Colors = {
@@ -19,7 +20,7 @@ function successEmbed(description) {
 }
 
 function errorEmbed(description) {
-    return new EmbedBuilder().setDescription(`⚠️ ${description}`).setColor(Colors.ERROR);
+    return new EmbedBuilder().setDescription(`${E.WARNING} ${description}`).setColor(Colors.ERROR);
 }
 
 function infoEmbed(description) {

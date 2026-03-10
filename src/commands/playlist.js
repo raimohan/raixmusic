@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Playlist Commands (Lavalink)
+ * Mnyelle Music — Playlist Commands (Lavalink)
  * save, load, list, view, delete, import
  */
 
@@ -7,6 +7,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { Track, GuildPlayer, getPlayer, createPlayer } = require('../player/PlayerManager');
 const { savePlaylist, getPlaylist, getUserPlaylists, deletePlaylist } = require('../utils/database');
 const { successEmbed, errorEmbed, Colors, formatDuration, truncate } = require('../utils/helpers');
+const E = require('../utils/emojis');
 
 // ═══════════ PLAYLIST SAVE ═══════════
 const playlistSaveCommand = {
@@ -35,7 +36,7 @@ const playlistSaveCommand = {
         }));
 
         savePlaylist(message.guild.id, message.author.id, name, tracks);
-        message.reply({ embeds: [successEmbed(`📂 Saved playlist **${name}** with **${tracks.length}** tracks.`)] });
+        message.reply({ embeds: [successEmbed(`${E.FOLDER} Saved playlist **${name}** with **${tracks.length}** tracks.`)] });
     },
 
     async slashExecute({ client, interaction }) {
@@ -50,7 +51,7 @@ const playlistSaveCommand = {
         }));
 
         savePlaylist(interaction.guild.id, interaction.user.id, name, tracks);
-        interaction.reply({ embeds: [successEmbed(`📂 Saved playlist **${name}** with **${tracks.length}** tracks.`)] });
+        interaction.reply({ embeds: [successEmbed(`${E.FOLDER} Saved playlist **${name}** with **${tracks.length}** tracks.`)] });
     },
 };
 
@@ -105,7 +106,7 @@ async function handlePlaylistLoad(client, ctx, name, isSlash = false) {
     player.enqueue(trackObjects);
     if (!player.playing) await player.play();
 
-    return reply({ embeds: [successEmbed(`📂 Loaded playlist **${name}** with **${trackObjects.length}** tracks.`)] });
+    return reply({ embeds: [successEmbed(`${E.FOLDER} Loaded playlist **${name}** with **${trackObjects.length}** tracks.`)] });
 }
 
 // ═══════════ PLAYLIST LIST ═══════════
@@ -123,9 +124,9 @@ const playlistListCommand = {
         if (!pls.length) return message.reply({ embeds: [errorEmbed('No saved playlists.')] });
         message.reply({
             embeds: [new EmbedBuilder()
-                .setTitle('📂 Your Playlists')
+                .setTitle(`${E.FOLDER} Your Playlists`)
                 .setDescription(pls.map((p, i) => `**${i + 1}.** \`${p.name}\` — ${p.track_count} tracks`).join('\n'))
-                .setColor(Colors.PRIMARY).setFooter({ text: 'Use >plload <name> to load | RaiX Music' })]
+                .setColor(Colors.PRIMARY).setFooter({ text: 'Use >plload <name> to load | Mnyelle Music' })]
         });
     },
 
@@ -134,7 +135,7 @@ const playlistListCommand = {
         if (!pls.length) return interaction.reply({ embeds: [errorEmbed('No saved playlists.')], ephemeral: true });
         interaction.reply({
             embeds: [new EmbedBuilder()
-                .setTitle('📂 Your Playlists')
+                .setTitle(`${E.FOLDER} Your Playlists`)
                 .setDescription(pls.map((p, i) => `**${i + 1}.** \`${p.name}\` — ${p.track_count} tracks`).join('\n'))
                 .setColor(Colors.PRIMARY)]
         });
@@ -176,10 +177,10 @@ function buildPlaylistEmbed(name, tracks) {
     ).join('\n');
     if (tracks.length > 15) desc += `\n\n*...and ${tracks.length - 15} more*`;
     return new EmbedBuilder()
-        .setTitle(`📂 Playlist: ${name}`)
+        .setTitle(`${E.FOLDER} Playlist: ${name}`)
         .setDescription(desc)
         .addFields({ name: 'Total', value: `${tracks.length}`, inline: true })
-        .setColor(Colors.PRIMARY).setFooter({ text: 'RaiX Music' });
+        .setColor(Colors.PRIMARY).setFooter({ text: 'Mnyelle Music' });
 }
 
 // ═══════════ PLAYLIST DELETE ═══════════
@@ -199,14 +200,14 @@ const playlistDeleteCommand = {
         if (!name) return message.reply({ embeds: [errorEmbed('Provide a name.')] });
         const res = deletePlaylist(message.guild.id, message.author.id, name);
         if (res.changes === 0) return message.reply({ embeds: [errorEmbed(`Not found.`)] });
-        message.reply({ embeds: [successEmbed(`🗑️ Deleted playlist **${name}**.`)] });
+        message.reply({ embeds: [successEmbed(`${E.DELETE} Deleted playlist **${name}**.`)] });
     },
 
     async slashExecute({ client, interaction }) {
         const name = interaction.options.getString('name');
         const res = deletePlaylist(interaction.guild.id, interaction.user.id, name);
         if (res.changes === 0) return interaction.reply({ embeds: [errorEmbed(`Not found.`)], ephemeral: true });
-        interaction.reply({ embeds: [successEmbed(`🗑️ Deleted **${name}**.`)] });
+        interaction.reply({ embeds: [successEmbed(`${E.DELETE} Deleted **${name}**.`)] });
     },
 };
 
@@ -227,7 +228,7 @@ const playlistImportCommand = {
         if (args.length < 2) return message.reply({ embeds: [errorEmbed('Usage: `>plimport <name> <url>`')] });
         const name = args[0];
         const url = args.slice(1).join(' ');
-        const loading = await message.reply({ embeds: [{ description: '📂 Importing...', color: Colors.DARK }] });
+        const loading = await message.reply({ embeds: [{ description: `${E.FOLDER} Importing...`, color: Colors.DARK }] });
 
         try {
             const resolved = await GuildPlayer.resolve(client, url);
@@ -240,7 +241,7 @@ const playlistImportCommand = {
             }));
 
             savePlaylist(message.guild.id, message.author.id, name, trackData);
-            loading.edit({ embeds: [successEmbed(`📂 Imported **${trackData.length}** tracks as **${name}**.`)] });
+            loading.edit({ embeds: [successEmbed(`${E.FOLDER} Imported **${trackData.length}** tracks as **${name}**.`)] });
         } catch (err) {
             loading.edit({ embeds: [errorEmbed(`Import failed: ${err.message}`)] });
         }
@@ -262,7 +263,7 @@ const playlistImportCommand = {
             }));
 
             savePlaylist(interaction.guild.id, interaction.user.id, name, trackData);
-            interaction.editReply({ embeds: [successEmbed(`📂 Imported **${trackData.length}** tracks as **${name}**.`)] });
+            interaction.editReply({ embeds: [successEmbed(`${E.FOLDER} Imported **${trackData.length}** tracks as **${name}**.`)] });
         } catch (err) {
             interaction.editReply({ embeds: [errorEmbed(`Failed: ${err.message}`)] });
         }

@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Spotify API Wrapper
+ * Mnyelle Music — Spotify API Wrapper
  */
 
 const SpotifyWebApi = require('spotify-web-api-node');

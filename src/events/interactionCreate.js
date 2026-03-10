@@ -1,9 +1,10 @@
 /**
- * RaiX Music — Interaction Create Event (Slash Commands + Buttons)
+ * Mnyelle Music — Interaction Create Event (Slash Commands + Buttons)
  */
 
 const { handleButtonInteraction } = require('../player/buttons');
 const { checkCooldown, errorEmbed } = require('../utils/helpers');
+const E = require('../utils/emojis');
 
 module.exports = {
     name: 'interactionCreate',
@@ -16,7 +17,7 @@ module.exports = {
             } catch (error) {
                 console.error('[Button] Error:', error);
                 if (!interaction.replied && !interaction.deferred) {
-                    interaction.reply({ content: '⚠️ An error occurred.', ephemeral: true }).catch(() => { });
+                    interaction.reply({ content: `${E.WARNING} An error occurred.`, ephemeral: true }).catch(() => { });
                 }
             }
             return;

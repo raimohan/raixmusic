@@ -1,8 +1,10 @@
 /**
- * RaiX Music — Player Manager (Lavalink via Shoukaku v4)
+ * Mnyelle Music — Player Manager (Lavalink via Shoukaku v4)
  * Full Lavalink streaming — no yt-dlp for playback.
  * yt-dlp is only used in download.js for MP3 downloads.
  */
+
+const E = require('../utils/emojis');
 
 /**
  * Represents a single track in the queue
@@ -75,7 +77,9 @@ class GuildPlayer {
     _setupListeners() {
         // Track ends
         this.player.on('end', (data) => {
-            // If track was replaced (e.g. skip), don't trigger end logic
+            // 'replaced' means a new track was loaded immediately (e.g. playTrack called)
+            // 'stopped' = manual stop/skip, 'finished' = song ended naturally
+            // 'cleanup' = node shutdown
             if (data.reason === 'replaced') return;
             this._onTrackEnd();
         });
@@ -91,7 +95,7 @@ class GuildPlayer {
             console.error(`[Player] Exception in guild ${this.guild.id}:`, data.message);
             this.textChannel.send({
                 embeds: [{
-                    description: `⚠️ Playback error: ${data.message || 'Unknown error'}`,
+                    description: `${E.WARNING} Playback error: ${data.message || 'Unknown error'}`,
                     color: 0xFF0000,
                 }],
             }).catch(() => { });
@@ -121,8 +125,9 @@ class GuildPlayer {
 
     /**
      * Start playing — dequeue and play next track via Lavalink
+     * @param {boolean} announce - If true, send Now Playing embed to text channel
      */
-    async play() {
+    async play(announce = false) {
         if (this.queue.length === 0) {
             this.current = null;
             this.playing = false;
@@ -180,16 +185,36 @@ class GuildPlayer {
 
                 await this.player.playTrack({ track: { encoded: lavalinkTrack.encoded } });
             }
+
+            // Send Now Playing embed for auto-queued plays (skip, track end)
+            if (announce) {
+                this._sendNowPlaying();
+            }
         } catch (err) {
             console.error(`[Player] Play error:`, err.message);
             this.textChannel.send({
                 embeds: [{
-                    description: `⚠️ Failed to play **${track.title}**: ${err.message}`,
+                    description: `${E.WARNING} Failed to play **${track.title}**: ${err.message}`,
                     color: 0xFF0000,
                 }],
             }).catch(() => { });
             // Try next track
             this._onTrackEnd();
+        }
+    }
+
+    /**
+     * Send a Now Playing embed to the text channel (for auto-queued tracks)
+     */
+    _sendNowPlaying() {
+        if (!this.current || !this.textChannel) return;
+        try {
+            const { createNowPlayingEmbed } = require('../commands/music');
+            const { createPlayerButtons } = require('./buttons');
+            const { embed } = createNowPlayingEmbed(this, this.current);
+            this.textChannel.send({ embeds: [embed], components: createPlayerButtons(this) }).catch(() => { });
+        } catch (err) {
+            console.error('[Player] Error sending Now Playing embed:', err.message);
         }
     }
 
@@ -300,19 +325,19 @@ class GuildPlayer {
         // Handle loop modes
         if (this.loop === 'track' && this.current) {
             this.queue.unshift(this.current);
-            this.play();
+            this.play(true);
             return;
         }
 
         if (this.loop === 'queue' && this.current) {
             this.queue.push(this.current);
-            this.play();
+            this.play(true);
             return;
         }
 
         // Play next
         if (this.queue.length > 0) {
-            this.play();
+            this.play(true);
         } else if (this.autoplay && this.current) {
             this._autoplayNext();
         } else {
@@ -337,7 +362,7 @@ class GuildPlayer {
             if (next) {
                 next.requester = this.client.user;
                 this.queue.push(next);
-                this.play();
+                this.play(true);
             } else {
                 this.current = null;
                 this.playing = false;
@@ -357,7 +382,7 @@ class GuildPlayer {
             if (!this.playing && !this.twentyFourSeven) {
                 this.textChannel.send({
                     embeds: [{
-                        description: '⏹️ Left due to inactivity.',
+                        description: `${E.STOP} Left due to inactivity.`,
                         color: 0x000000,
                     }],
                 }).catch(() => { });

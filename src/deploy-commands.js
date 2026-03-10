@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Deploy Slash Commands
+ * Mnyelle Music — Deploy Slash Commands
  * Run: node src/deploy-commands.js
  */
 

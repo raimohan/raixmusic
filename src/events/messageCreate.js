@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Message Create Event (Prefix Commands)
+ * Mnyelle Music — Message Create Event (Prefix Commands)
  */
 
 const { getPrefix } = require('../utils/database');

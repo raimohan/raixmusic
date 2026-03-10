@@ -1,9 +1,10 @@
 /**
- * RaiX Music — Voice State Update (auto-disconnect, 24/7) — Lavalink
+ * Mnyelle Music — Voice State Update (auto-disconnect, 24/7) — Lavalink
  */
 
 const { getPlayer } = require('../player/PlayerManager');
 const { getServerSettings } = require('../utils/database');
+const E = require('../utils/emojis');
 
 module.exports = {
     name: 'voiceStateUpdate',
@@ -41,7 +42,7 @@ module.exports = {
                             if (!currentMembers || currentMembers.size === 0) {
                                 p.textChannel?.send({
                                     embeds: [{
-                                        description: '⏹️ Everyone left the voice channel. Disconnecting.',
+                                        description: `${E.STOP} Everyone left the voice channel. Disconnecting.`,
                                         color: 0x000000,
                                     }],
                                 }).catch(() => { });

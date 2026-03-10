@@ -1,11 +1,12 @@
 /**
- * RaiX Music — Stats Commands
+ * Mnyelle Music — Stats Commands
  * musicstats, mystats
  */
 
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { getGuildStats, getUserStats } = require('../utils/database');
 const { Colors } = require('../utils/helpers');
+const E = require('../utils/emojis');
 
 // ═══════════ MUSIC STATS COMMAND ═══════════
 const musicstatsCommand = {
@@ -32,23 +33,23 @@ function buildGuildStatsEmbed(guild) {
     const stats = getGuildStats(guild.id);
 
     const embed = new EmbedBuilder()
-        .setTitle('📊 Server Music Stats')
+        .setTitle(`${E.STATS} Server Music Stats`)
         .setDescription(`**Total Tracks Played:** \`${stats.total}\``)
         .setColor(Colors.PRIMARY)
-        .setFooter({ text: 'RaiX Music | discord.gg/5tUh6aktZw' });
+        .setFooter({ text: 'Mnyelle Music' });
 
     if (stats.topSongs.length > 0) {
         const songsText = stats.topSongs.map((s, i) =>
             `**${i + 1}.** ${s.track_title} — ${s.track_author || 'Unknown'} (${s.count} plays)`
         ).join('\n');
-        embed.addFields({ name: '🎵 Top Songs', value: songsText, inline: false });
+        embed.addFields({ name: `${E.MUSIC_NOTE} Top Songs`, value: songsText, inline: false });
     }
 
     if (stats.topUsers.length > 0) {
         const usersText = stats.topUsers.map((u, i) =>
             `**${i + 1}.** <@${u.user_id}> — ${u.count} tracks`
         ).join('\n');
-        embed.addFields({ name: '👑 Top Listeners', value: usersText, inline: false });
+        embed.addFields({ name: `${E.CROWN} Top Listeners`, value: usersText, inline: false });
     }
 
     return embed;
@@ -79,16 +80,16 @@ function buildUserStatsEmbed(guild, user) {
     const stats = getUserStats(guild.id, user.id);
 
     const embed = new EmbedBuilder()
-        .setTitle(`📊 ${user.displayName}'s Music Stats`)
+        .setTitle(`${E.STATS} ${user.displayName}'s Music Stats`)
         .setDescription(`**Total Tracks Played:** \`${stats.total}\``)
         .setColor(Colors.PRIMARY)
-        .setFooter({ text: 'RaiX Music | discord.gg/5tUh6aktZw' });
+        .setFooter({ text: 'Mnyelle Music' });
 
     if (stats.topSongs.length > 0) {
         const songsText = stats.topSongs.map((s, i) =>
             `**${i + 1}.** ${s.track_title} — ${s.track_author || 'Unknown'} (${s.count} plays)`
         ).join('\n');
-        embed.addFields({ name: '🎵 Your Top Songs', value: songsText, inline: false });
+        embed.addFields({ name: `${E.MUSIC_NOTE} Your Top Songs`, value: songsText, inline: false });
     }
 
     return embed;

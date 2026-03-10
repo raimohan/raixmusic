@@ -1,9 +1,9 @@
 /**
- * RaiX Music — Ready Event
+ * Mnyelle Music — Ready Event
  */
 
 module.exports = {
-    name: 'ready',
+    name: 'clientReady',
     once: true,
     execute(client) {
         // Ready logic is handled in client.js

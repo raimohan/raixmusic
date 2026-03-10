@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Fun Commands
+ * Mnyelle Music — Fun Commands
  * trivia, tts, help
  */
 
@@ -131,7 +131,7 @@ Example: {"question": "Who sang 'Shape of You'?", "answer": "Ed Sheeran", "hint"
             .setTitle('🎮 Music Trivia!')
             .setDescription(`**${question}**`)
             .setColor(Colors.PRIMARY)
-            .setFooter({ text: 'Type your answer in chat! You have 30 seconds. | RaiX Music' });
+            .setFooter({ text: 'Type your answer in chat! You have 30 seconds. | Mnyelle Music' });
 
         for (let i = 0; i < options.length && i < 4; i++) {
             embed.addFields({ name: optionEmojis[i], value: options[i], inline: true });
@@ -208,18 +208,22 @@ async function handleTTS(client, ctx, text, isSlash = false) {
     const reply = isSlash ? (c) => ctx.editReply(c) : null;
     let loading;
     if (!isSlash) {
-        loading = await ctx.reply({ embeds: [{ description: '🗣️ Generating TTS...', color: Colors.DARK }] });
+        loading = await ctx.reply({ embeds: [{ description: '🗣️ Generating TTS...', color: 0x000000 }] });
     }
     const editReply = isSlash ? reply : (c) => loading.edit(c);
 
     const apiKey = process.env.ELEVENLABS_API_KEY;
     if (!apiKey) return editReply({ embeds: [errorEmbed('ElevenLabs API key not configured.')] });
 
+    // Check if user is in a voice channel
+    const member = ctx.member;
+    const voiceChannel = member?.voice?.channel;
+
     try {
         const voiceId = '21m00Tcm4TlvDq8ikWAM'; // Rachel
-        const body = JSON.stringify({
+        const ttsBody = JSON.stringify({
             text: text.slice(0, 500),
-            model_id: 'eleven_monolingual_v1',
+            model_id: 'eleven_multilingual_v2',
             voice_settings: { stability: 0.5, similarity_boost: 0.5 },
         });
 
@@ -245,14 +249,86 @@ async function handleTTS(client, ctx, text, isSlash = false) {
             });
 
             req.on('error', reject);
-            req.write(body);
+            req.write(ttsBody);
             req.end();
 
             setTimeout(() => { req.destroy(); reject(new Error('TTS timeout')); }, 15000);
         });
 
-        // Save to temp file and send
-        const tempFile = path.join(os.tmpdir(), `raix-tts-${Date.now()}.mp3`);
+        // ─── Speak in VC via Lavalink ─────────────────────────────────────────
+        if (voiceChannel && client.shoukaku && client.shoukaku.nodes.size > 0) {
+
+            // Save temp file
+            const ttsId = `tts-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const tempFile = path.join(os.tmpdir(), `${ttsId}.mp3`);
+            fs.writeFileSync(tempFile, audioData);
+
+            // Register a one-shot HTTP route on the Express dashboard server
+            // so Lavalink can fetch the audio via HTTP
+            const dashPort = parseInt(process.env.DASHBOARD_PORT) || 3000;
+            const ttsUrl = `http://127.0.0.1:${dashPort}/tts/${ttsId}`;
+
+            // Store in global tts map (Dashboard server handles /tts/:id)
+            if (!client._ttsFiles) client._ttsFiles = new Map();
+            client._ttsFiles.set(ttsId, tempFile);
+
+            // Auto-cleanup after 60s
+            setTimeout(() => {
+                try { fs.unlinkSync(tempFile); } catch { }
+                client._ttsFiles.delete(ttsId);
+            }, 60000);
+
+            // Get or create a player for the voice channel
+            const { getPlayer, createPlayer } = require('../player/PlayerManager');
+            let player = getPlayer(client, ctx.guild);
+            const wasPlaying = player?.playing && player?.current;
+
+            if (!player) {
+                player = await createPlayer(client, ctx.guild, voiceChannel, ctx.channel);
+            }
+
+            // Resolve TTS track via Lavalink
+            const node = client.shoukaku.nodes.values().next().value;
+            if (node) {
+                try {
+                    const result = await node.rest.resolve(ttsUrl);
+                    if (result?.data) {
+                        const ttsTrack = Array.isArray(result.data) ? result.data[0] : result.data;
+                        if (ttsTrack?.encoded) {
+                            if (!wasPlaying) {
+                                // Play immediately
+                                await player.player.playTrack({ track: { encoded: ttsTrack.encoded } });
+                            } else {
+                                // Insert as next in queue
+                                const { Track } = require('../player/PlayerManager');
+                                const ttsTrackObj = new Track({
+                                    title: `TTS: ${truncate(text, 30)}`,
+                                    author: 'Mnyelle TTS',
+                                    url: ttsUrl,
+                                    duration: 30000,
+                                    encoded: ttsTrack.encoded,
+                                    requester: member,
+                                });
+                                player.queue.unshift(ttsTrackObj);
+                            }
+                        }
+                    }
+                } catch (lavalinkErr) {
+                    console.warn('[TTS] Lavalink play failed, falling back to file:', lavalinkErr.message);
+                }
+            }
+
+            const embed = new EmbedBuilder()
+                .setTitle('🗣️ TTS Announcement')
+                .setDescription(`**Message:** ${truncate(text, 200)}\n\n🎙️ Speaking in **${voiceChannel.name}**`)
+                .setColor(Colors.PRIMARY)
+                .setFooter({ text: `By ${(ctx.author || ctx.user).displayName} | Mnyelle Music` });
+
+            return editReply({ embeds: [embed] });
+        }
+
+        // ─── Fallback: send as file if not in VC ─────────────────────────────
+        const tempFile = path.join(os.tmpdir(), `mnyelle-tts-${Date.now()}.mp3`);
         fs.writeFileSync(tempFile, audioData);
 
         const { AttachmentBuilder } = require('discord.js');
@@ -260,9 +336,9 @@ async function handleTTS(client, ctx, text, isSlash = false) {
 
         const embed = new EmbedBuilder()
             .setTitle('🗣️ TTS Announcement')
-            .setDescription(`**Message:** ${truncate(text, 200)}`)
+            .setDescription(`**Message:** ${truncate(text, 200)}\n\n*(Join a voice channel for direct VC playback)*`)
             .setColor(Colors.PRIMARY)
-            .setFooter({ text: `By ${(ctx.author || ctx.user).displayName} | RaiX Music` });
+            .setFooter({ text: `By ${(ctx.author || ctx.user).displayName} | Mnyelle Music` });
 
         await editReply({ embeds: [embed], files: [attachment] });
 
@@ -302,7 +378,7 @@ const helpCommand = {
                     { name: 'Cooldown', value: `${cmd.cooldown || 3}s`, inline: true },
                 )
                 .setColor(Colors.PRIMARY)
-                .setFooter({ text: 'RaiX Music' });
+                .setFooter({ text: 'Mnyelle Music' });
             return message.reply({ embeds: [embed] });
         }
 
@@ -314,10 +390,10 @@ const helpCommand = {
         }
 
         const embed = new EmbedBuilder()
-            .setTitle('🎵 RaiX Music — Commands')
+            .setTitle('🎵 Mnyelle Music — Commands')
             .setDescription(`Prefix: \`${prefix}\` | Use \`${prefix}help <command>\` for details\nSlash commands also available!`)
             .setColor(Colors.PRIMARY)
-            .setFooter({ text: `${client.commands.size} commands | RaiX Music v2.0.0` });
+            .setFooter({ text: `${client.commands.size} commands | Mnyelle Music v2.0.0` });
 
         const categoryEmojis = {
             Music: '🎵', Filters: '🎛️', Playlist: '📂', Download: '📥',
@@ -362,7 +438,7 @@ const helpCommand = {
         }
 
         const embed = new EmbedBuilder()
-            .setTitle('🎵 RaiX Music — Commands')
+            .setTitle('🎵 Mnyelle Music — Commands')
             .setDescription('Use `/help <command>` for details')
             .setColor(Colors.PRIMARY);
 
@@ -450,7 +526,7 @@ function buildBotInfoEmbed(client) {
     const memUsage = (process.memoryUsage().heapUsed / 1024 / 1024).toFixed(1);
 
     return new EmbedBuilder()
-        .setTitle('🎵 RaiX Music')
+        .setTitle('🎵 Mnyelle Music')
         .setDescription('Advanced Discord Music Bot — Node.js Edition')
         .addFields(
             { name: '🏗️ Version', value: '`v2.0.0`', inline: true },
@@ -459,10 +535,9 @@ function buildBotInfoEmbed(client) {
             { name: '⏱️ Uptime', value: `\`${uptime}\``, inline: true },
             { name: '💾 Memory', value: `\`${memUsage} MB\``, inline: true },
             { name: '🎵 Players', value: `\`${client.players.size}\``, inline: true },
-            { name: '🔗 Links', value: '[Support](https://discord.gg/5tUh6aktZw) | [Website](https://raixdev.tech)', inline: false },
         )
         .setColor(Colors.PRIMARY)
-        .setFooter({ text: 'RaiX Development™ 2026' });
+        .setFooter({ text: 'Mnyelle Music — Powered by RaiX Development™' });
 }
 
 function formatUptime(ms) {

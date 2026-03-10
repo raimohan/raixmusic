@@ -1,5 +1,5 @@
 /**
- * RaiX Music — SQLite Database (better-sqlite3)
+ * Mnyelle Music — SQLite Database (better-sqlite3)
  * Handles: server settings, playlists, stats, blacklists, guild configs
  */
 
@@ -199,6 +199,14 @@ function clearBlacklist(guildId) {
     d.prepare('DELETE FROM blacklisted_songs WHERE guild_id = ?').run(guildId);
 }
 
+// ═══════════ Listening History ═══════════
+function getGuildHistory(guildId, limit = 50) {
+    const d = getDb();
+    return d.prepare(
+        'SELECT track_title, track_author, track_url, user_id, played_at FROM music_stats WHERE guild_id = ? ORDER BY played_at DESC LIMIT ?'
+    ).all(guildId, limit);
+}
+
 module.exports = {
     initDatabase,
     getDb,
@@ -214,6 +222,7 @@ module.exports = {
     recordTrackPlay,
     getGuildStats,
     getUserStats,
+    getGuildHistory,
     getBlacklistedSongs,
     addBlacklistKeyword,
     removeBlacklistKeyword,

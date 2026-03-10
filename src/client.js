@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Discord Client (Extended) + Lavalink (Shoukaku v4)
+ * Mnyelle Music — Discord Client (Extended) + Lavalink (Shoukaku v4)
  */
 
 const {
@@ -11,14 +11,118 @@ const {
     ActivityType,
     Partials
 } = require('discord.js');
-const { Shoukaku, Connectors } = require('shoukaku');
 const chalk = require('chalk');
 const path = require('path');
 const fs = require('fs');
+const { Agent } = require('undici');
 const { loadConfig } = require('./utils/config');
 const { initDatabase } = require('./utils/database');
 
-class RaixClient extends Client {
+function getNormalizedLavalinkUri() {
+    const rawUri = (process.env.LAVALINK_URI || 'http://localhost:2333').trim();
+    return /^(https?|wss?):\/\//i.test(rawUri) ? rawUri : `http://${rawUri}`;
+}
+
+function patchLavalinkNetworking() {
+    const lavalinkHost = new URL(getNormalizedLavalinkUri()).hostname;
+
+    if (lavalinkHost === 'localhost' || lavalinkHost === '127.0.0.1') {
+        return;
+    }
+
+    const originalFetch = global.fetch?.bind(global);
+    if (originalFetch) {
+        const dispatcher = new Agent({ connect: { family: 4 } });
+        global.fetch = (input, init) => {
+            try {
+                const url = new URL(typeof input === 'string' || input instanceof URL ? input.toString() : input.url);
+                if (url.hostname === lavalinkHost) {
+                    return originalFetch(input, { ...init, dispatcher });
+                }
+            } catch {
+            }
+
+            return originalFetch(input, init);
+        };
+    }
+
+    const wsModulePath = require.resolve('ws');
+    const OriginalWebSocket = require(wsModulePath);
+
+    class PatchedWebSocket extends OriginalWebSocket {
+        constructor(address, protocols, options) {
+            let finalProtocols = protocols;
+            let finalOptions = options;
+
+            if (protocols && typeof protocols === 'object' && !Array.isArray(protocols)) {
+                finalOptions = protocols;
+                finalProtocols = undefined;
+            }
+
+            try {
+                const url = new URL(address instanceof URL ? address.toString() : String(address));
+                if (url.hostname === lavalinkHost) {
+                    finalOptions = {
+                        ...(finalOptions || {}),
+                        family: 4,
+                        servername: lavalinkHost,
+                    };
+                }
+            } catch {
+            }
+
+            if (typeof finalProtocols === 'undefined') {
+                super(address, finalOptions);
+                return;
+            }
+
+            super(address, finalProtocols, finalOptions);
+        }
+    }
+
+    require.cache[wsModulePath].exports = PatchedWebSocket;
+}
+
+patchLavalinkNetworking();
+
+const { Shoukaku, Connectors } = require('shoukaku');
+
+function formatLavalinkError(error) {
+    if (!error) return 'Unknown error';
+    if (typeof error === 'string') return error;
+    if (error.message) return error.message;
+    if (error.reason) return error.reason;
+    if (error.code) return `Code ${error.code}`;
+
+    try {
+        return JSON.stringify(error);
+    } catch {
+        return String(error);
+    }
+}
+
+function parseBooleanEnv(value) {
+    if (!value) return false;
+    return ['1', 'true', 'yes', 'on'].includes(String(value).trim().toLowerCase());
+}
+
+function getLavalinkNodeConfig() {
+    const normalizedUri = getNormalizedLavalinkUri();
+    const parsedUrl = new URL(normalizedUri);
+    const secure = parseBooleanEnv(process.env.LAVALINK_SECURE)
+        || ['https:', 'wss:'].includes(parsedUrl.protocol)
+        || parsedUrl.port === '443';
+    const port = parsedUrl.port || (secure ? '443' : '2333');
+
+    return {
+        name: process.env.LAVALINK_NODE_NAME || 'Mnyelle Node',
+        url: `${parsedUrl.hostname}:${port}`,
+        auth: process.env.LAVALINK_PASSWORD || 'RaixMusicNode2026',
+        secure,
+    };
+}
+
+class MnyelleClient extends Client {
     constructor() {
         super({
             intents: [
@@ -72,7 +176,7 @@ class RaixClient extends Client {
         this._loadEvents();
 
         // Register slash commands on ready
-        this.once('ready', async () => {
+        this.once('clientReady', async () => {
             await this._registerSlashCommands();
             this._startPresenceRotation();
             console.log(chalk.green.bold(`\n  ✓ ${this.user.tag} is online!`));
@@ -82,21 +186,15 @@ class RaixClient extends Client {
     }
 
     _initShoukaku() {
-        const lavalinkNodes = [
-            {
-                name: process.env.LAVALINK_NODE_NAME || 'RaiX Node',
-                url: (process.env.LAVALINK_URI || 'http://localhost:2333').replace(/^https?:\/\//, ''),
-                auth: process.env.LAVALINK_PASSWORD || 'RaixMusicNode2026',
-            },
-        ];
+        const lavalinkNodes = [getLavalinkNodeConfig()];
 
         this.shoukaku = new Shoukaku(new Connectors.DiscordJS(this), lavalinkNodes, {
             moveOnDisconnect: false,
             resume: true,
             resumeTimeout: 30,
-            reconnectTries: 5,
-            reconnectInterval: 5000,
-            restTimeout: 25000,
+            reconnectTries: 10,
+            reconnectInterval: 10,
+            restTimeout: 30,
         });
 
         this.shoukaku.on('ready', (name) => {
@@ -104,7 +202,7 @@ class RaixClient extends Client {
         });
 
         this.shoukaku.on('error', (name, error) => {
-            console.error(chalk.red(`  ✗ Lavalink node ${name} error:`), error.message);
+            console.error(chalk.red(`  ✗ Lavalink node ${name} error:`), formatLavalinkError(error));
         });
 
         this.shoukaku.on('close', (name, code, reason) => {
@@ -204,4 +302,4 @@ class RaixClient extends Client {
     }
 }
 
-module.exports = { RaixClient };
+module.exports = { MnyelleClient };

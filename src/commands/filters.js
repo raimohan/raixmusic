@@ -1,5 +1,5 @@
 /**
- * RaiX Music — Audio Filter Commands (Lavalink Filters)
+ * Mnyelle Music — Audio Filter Commands (Lavalink Filters)
  * bassboost, nightcore, 8d, vaporwave, karaoke, speed, pitch, earrape, filter, clearfilter
  */
 
